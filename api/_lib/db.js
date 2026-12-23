@@ -242,8 +242,10 @@ export async function loadState(since = 0) {
       updatedAt: it.updated_at
     });
   }
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA || "";
   return {
     latest: Number(latestRows[0].latest),
+    build: { sha: sha.slice(0, 7) },
     events: events.map(e => ({ ...e, id: Number(e.id) })),
     state: {
       meals: meals.map(m => ({ id: m.id, title: m.title, custom: m.custom })),

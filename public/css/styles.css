@@ -51,7 +51,7 @@ html, body {
 
 .app-container {
   width: 100%;
-  max-width: 1180px;
+  max-width: 920px;
   margin: 0 auto;
   padding: 0.9rem 0.85rem 4rem;
 }
@@ -530,14 +530,7 @@ html, body {
   align-items: start;
 }
 
-@media (min-width: 820px) {
-  .cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .card.card-wide {
-    grid-column: 1 / -1;
-  }
-}
+/* Une seule colonne : la liste se lit de haut en bas, une recette après l'autre. */
 
 .card {
   background: var(--card-bg);
@@ -1450,4 +1443,14 @@ button, input, select, textarea { font-family: var(--font-sans); }
 .item-row.hl-purple { background: rgba(243, 232, 245, 0.9); }
 @media print {
   .item-row[class*="hl-"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Pied de page : version de l'application */
+.app-footer {
+  margin-top: 2.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--gold);
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--ink-faint);
 }

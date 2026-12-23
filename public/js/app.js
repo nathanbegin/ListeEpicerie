@@ -10,6 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
+const APP_VERSION = "1.2.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -95,8 +96,18 @@ function handleAuthError(err) {
 }
 
 // ==================== SYNCHRO EN DIRECT ====================
+let buildInfo = null;
+function renderVersion() {
+  const sha = buildInfo && buildInfo.sha ? ` (${buildInfo.sha})` : "";
+  $("appVersion").textContent = `${APP_VERSION}${sha}`;
+}
+
 function receive(data, { silent = false } = {}) {
   if (!data) return;
+  if (data.build && !buildInfo) {
+    buildInfo = data.build;
+    renderVersion();
+  }
   const prevLatest = latest;
   if (typeof data.latest === "number") latest = data.latest;
   if (Array.isArray(data.events) && data.events.length) {
@@ -1894,6 +1905,7 @@ function boot() {
     loaded = true;
   }
   bindEvents();
+  renderVersion();
   render();
   if (!me) openWelcome();
   else {
