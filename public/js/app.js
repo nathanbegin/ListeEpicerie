@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -1402,15 +1402,61 @@ function downscale(file, maxSide = 1600) {
   });
 }
 
+const MAX_AI_FILES = 4;
+const MAX_PDF_BYTES = 3 * 1024 * 1024;
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+function readAsText(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(r.error);
+    r.readAsText(file);
+  });
+}
+
+function isPdf(f) {
+  return f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+}
+function isText(f) {
+  return f.type.startsWith("text/") || /\.(txt|md)$/i.test(f.name);
+}
+
 async function addAiFiles(files) {
-  const list = [...files].filter(f => f.type.startsWith("image/"));
-  for (const f of list) {
-    if (aiImages.length >= 4) {
-      toast("4 images au maximum");
-      break;
-    }
+  for (const f of [...files]) {
     try {
-      aiImages.push(await downscale(f));
+      if (isText(f)) {
+        const txt = (await readAsText(f)).trim();
+        if (txt) {
+          const area = $("aiText");
+          area.value = (area.value.trim() ? `${area.value.trim()}\n\n` : "") + txt.slice(0, 20000);
+          toast(`Texte de « ${f.name} » ajouté`);
+        }
+        continue;
+      }
+      if (aiImages.length >= MAX_AI_FILES) {
+        toast(`${MAX_AI_FILES} fichiers au maximum`);
+        break;
+      }
+      if (isPdf(f)) {
+        if (f.size > MAX_PDF_BYTES) {
+          toast(`« ${f.name} » dépasse 3 Mo : envoie plutôt des captures des pages utiles`);
+          continue;
+        }
+        aiImages.push({ kind: "pdf", name: f.name, data: await readAsDataUrl(f) });
+      } else if (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name)) {
+        aiImages.push({ kind: "image", name: f.name, data: await downscale(f) });
+      } else {
+        toast(`« ${f.name} » : format non pris en charge (image, PDF ou texte)`);
+      }
     } catch {
       toast(`« ${f.name} » n'a pas pu être lue`);
     }
@@ -1421,20 +1467,28 @@ async function addAiFiles(files) {
 function renderAiThumbs() {
   const wrap = $("aiThumbs");
   wrap.innerHTML = "";
-  aiImages.forEach((src, i) => {
+  aiImages.forEach((entry, i) => {
     const fig = document.createElement("figure");
-    const img = document.createElement("img");
-    img.src = src;
-    img.alt = `Image ${i + 1}`;
+    if (entry.kind === "pdf") {
+      const box = document.createElement("div");
+      box.className = "file-thumb";
+      box.innerHTML = `<strong>PDF</strong>${esc(entry.name)}`;
+      fig.appendChild(box);
+    } else {
+      const img = document.createElement("img");
+      img.src = entry.data;
+      img.alt = entry.name || `Image ${i + 1}`;
+      fig.appendChild(img);
+    }
     const del = document.createElement("button");
     del.type = "button";
     del.innerHTML = "&times;";
-    del.setAttribute("aria-label", "Retirer l'image");
+    del.setAttribute("aria-label", "Retirer le fichier");
     del.addEventListener("click", () => {
       aiImages.splice(i, 1);
       renderAiThumbs();
     });
-    fig.append(img, del);
+    fig.appendChild(del);
     wrap.appendChild(fig);
   });
 }
@@ -1449,7 +1503,14 @@ async function analyzeAi() {
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span>Analyse…`;
   try {
-    aiResult = await api("/api/extract", { method: "POST", body: { images: aiImages, text } });
+    const images = aiImages.filter(e => e.kind === "image").map(e => e.data);
+    const files = aiImages.filter(e => e.kind === "pdf").map(e => ({ name: e.name, data: e.data }));
+    const size = images.reduce((a, d) => a + d.length, 0) + files.reduce((a, f) => a + f.data.length, 0) + text.length;
+    if (size > 4200000) {
+      toast("C'est trop lourd pour un envoi : retire un fichier et réessaie");
+      return;
+    }
+    aiResult = await api("/api/extract", { method: "POST", body: { images, files, text } });
     if (!aiResult.items.length) {
       toast("Aucun ingrédient trouvé dans ce document");
       return;
@@ -1878,6 +1939,12 @@ function bindEvents() {
   // Import IA
   const drop = $("aiDrop");
   drop.addEventListener("click", () => $("aiFiles").click());
+  $("aiPickFiles").addEventListener("click", () => $("aiFiles").click());
+  $("aiPickPhotos").addEventListener("click", () => $("aiPhotos").click());
+  $("aiPhotos").addEventListener("change", e => {
+    addAiFiles(e.target.files);
+    e.target.value = "";
+  });
   drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("aiFiles").click(); } });
   drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("drag"));

@@ -1455,3 +1455,30 @@ button, input, select, textarea { font-family: var(--font-sans); }
   font-size: 0.76rem;
   color: var(--ink-faint);
 }
+
+.ai-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.ai-pick .btn { flex: 1 1 12rem; }
+.thumbs .file-thumb {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold);
+  background: var(--burgundy-soft);
+  color: var(--burgundy);
+  font-size: 0.68rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.25rem;
+  overflow: hidden;
+  word-break: break-word;
+}
+.thumbs .file-thumb strong { font-size: 0.9rem; }

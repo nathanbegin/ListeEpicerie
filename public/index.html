@@ -275,11 +275,16 @@
       </div>
 
       <div id="aiStepInput">
-        <p style="font-size:0.88rem;color:var(--ink-muted);margin:0 0 0.7rem">Ajoute des captures d'écran ou des photos d'une recette, ou colle son texte. L'IA en extrait les ingrédients, que tu peux corriger avant de les ajouter.</p>
-        <div class="dropzone" id="aiDrop" tabindex="0" role="button">
-          <strong>Choisir des images</strong> ou les glisser ici (4 au maximum)
+        <p style="font-size:0.88rem;color:var(--ink-muted);margin:0 0 0.7rem">Ajoute des captures d'écran, des photos, un PDF ou un fichier texte d'une recette, ou colle son texte. L'IA en extrait les ingrédients, que tu peux corriger avant de les ajouter.</p>
+        <div class="ai-pick">
+          <button type="button" class="btn btn-pine" id="aiPickFiles">Choisir dans mes fichiers</button>
+          <button type="button" class="btn" id="aiPickPhotos">Photos ou caméra</button>
         </div>
-        <input type="file" id="aiFiles" accept="image/*" multiple style="display:none" />
+        <div class="dropzone" id="aiDrop" tabindex="0" role="button">
+          Ou glisse ici des images, des PDF ou des fichiers texte (4 au maximum)
+        </div>
+        <input type="file" id="aiFiles" accept="image/*,application/pdf,.pdf,text/plain,.txt,.md" multiple style="display:none" />
+        <input type="file" id="aiPhotos" accept="image/*" multiple style="display:none" />
         <div class="thumbs" id="aiThumbs"></div>
         <div class="form-field" style="margin-top:0.8rem">
           <label class="form-label" for="aiText">Ou colle le texte de la recette</label>

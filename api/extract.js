@@ -51,11 +51,15 @@ export default async function handler(req, res) {
     const images = (Array.isArray(body.images) ? body.images : [])
       .filter(s => typeof s === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s))
       .slice(0, MAX_IMAGES);
+    const pdfs = (Array.isArray(body.files) ? body.files : [])
+      .filter(f => f && typeof f.data === "string" && f.data.startsWith("data:application/pdf;base64,"))
+      .slice(0, Math.max(0, MAX_IMAGES - images.length));
     const text = typeof body.text === "string" ? body.text.slice(0, 20000).trim() : "";
-    if (!images.length && !text) return send(res, 400, { error: "Ajoute une image ou colle le texte d'une recette." });
+    if (!images.length && !pdfs.length && !text) return send(res, 400, { error: "Ajoute une image, un PDF ou colle le texte d'une recette." });
 
-    const content = [{ type: "text", text: text ? `Texte fourni :\n${text}` : "Extrais les articles de ces images." }];
+    const content = [{ type: "text", text: text ? `Texte fourni :\n${text}` : "Extrais les articles de ces documents." }];
     for (const url of images) content.push({ type: "image_url", image_url: { url, detail: "high" } });
+    for (const f of pdfs) content.push({ type: "file", file: { filename: String(f.name || "recette.pdf").slice(0, 120), file_data: f.data } });
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 55000);
