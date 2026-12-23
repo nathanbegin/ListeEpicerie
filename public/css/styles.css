@@ -1221,6 +1221,7 @@ button, input, select, textarea { font-family: var(--font-sans); }
   border: 1px solid transparent;
   white-space: nowrap;
 }
+.store-badge { background: var(--gold-soft); color: var(--ink); border-color: var(--gold); }
 .store-badge[data-store="IGA"] { background: #fde8e8; color: #a31b1b; border-color: #f1b5b5; }
 .store-badge[data-store="SAQ"] { background: #f3e8f5; color: #6b2272; border-color: #dcbde2; }
 .store-badge[data-store="La Moisson"] { background: #e6f2e4; color: #2d6a2a; border-color: #b9d8b4; }

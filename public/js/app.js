@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -399,7 +399,17 @@ function markOf(item) {
   return "";
 }
 
-const STORE_OPTIONS = [{ value: "", label: "À classer" }, ...STORES.map(s => ({ value: s, label: s }))];
+// Épiceries : les 5 de base + celles ajoutées par quelqu'un (déduites des articles, donc partagées).
+function allStores() {
+  const extra = new Set();
+  state.recipes.forEach(r => r.items.forEach(it => {
+    if (it.store && !STORES.includes(it.store)) extra.add(it.store);
+  }));
+  return [...STORES, ...[...extra].sort((a, b) => a.localeCompare(b, "fr"))];
+}
+function storeOptions() {
+  return [{ value: "", label: "À classer" }, ...allStores().map(s => ({ value: s, label: s }))];
+}
 
 function storeLabel(s) {
   return s || "À classer";
@@ -409,7 +419,7 @@ function makeStoreSelect(current, onChange, { mixed = false } = {}) {
   const sel = document.createElement("select");
   sel.className = "store-select";
   sel.setAttribute("aria-label", "Épicerie");
-  const opts = mixed ? [{ value: "__mixed__", label: "Mixte" }, ...STORE_OPTIONS] : STORE_OPTIONS;
+  const opts = mixed ? [{ value: "__mixed__", label: "Mixte" }, ...storeOptions()] : storeOptions();
   fillSelect(sel, opts, mixed ? "__mixed__" : (current || ""));
   sel.dataset.store = mixed ? "" : (current || "");
   sel.addEventListener("click", e => e.stopPropagation());
@@ -537,7 +547,9 @@ function openItemModal({ editItem = null, recipeId = "", aisle = "", store = nul
   fillSelect($("itemAisle"), AISLES, isEdit ? editItem.aisle : (aisle || "Épicerie / garde-manger"));
   fillSelect($("itemColor"), COLOR_OPTIONS, isEdit ? (colorOf(editItem) || "none") : "none");
   fillSelect($("itemMark"), MARK_OPTIONS, isEdit ? markOf(editItem) : "");
-  fillSelect($("itemStore"), STORE_OPTIONS, isEdit ? (editItem.store || "") : (store != null ? store : ""));
+  fillSelect($("itemStore"), [...storeOptions(), { value: "__new__", label: "+ Nouvelle épicerie…" }], isEdit ? (editItem.store || "") : (store != null ? store : ""));
+  $("newStoreWrap").style.display = "none";
+  $("newStoreName").value = "";
   $("itemStore").dataset.touched = isEdit || store != null ? "1" : "";
   const g = generalRecipe();
   fillSelect($("itemRecipe"), recipeOptions(), recipeId || (g && g.id) || "");
@@ -1226,7 +1238,7 @@ function renderUnifiedView(main) {
 // ==================== VUE « PAR ÉPICERIE » ====================
 function renderStoreView(main) {
   const all = buildEntries({ byStore: true });
-  const storeKeys = [...STORES, ""];
+  const storeKeys = [...allStores(), ""];
 
   const row = document.createElement("div");
   row.className = "subfilter-row";
@@ -1480,7 +1492,7 @@ function aiRow(it) {
   fillSelect(aisle, AISLES, it.aisle || detectAisle(it.name));
   const store = document.createElement("select");
   store.className = "form-select ai-store";
-  fillSelect(store, STORE_OPTIONS, it.store || "");
+  fillSelect(store, storeOptions(), it.store || "");
   const note = document.createElement("input");
   note.className = "form-input ai-note";
   note.value = it.note || "";
@@ -1711,18 +1723,32 @@ function bindEvents() {
     if (d) $("itemAisle").value = d;
     if (!$("itemStore").dataset.touched) $("itemStore").value = detectStore(e.target.value);
   });
-  $("itemStore").addEventListener("change", () => { $("itemStore").dataset.touched = "1"; });
+  $("itemStore").addEventListener("change", () => {
+    $("itemStore").dataset.touched = "1";
+    const isNew = $("itemStore").value === "__new__";
+    $("newStoreWrap").style.display = isNew ? "block" : "none";
+    if (isNew) $("newStoreName").focus();
+  });
 
   $("itemForm").addEventListener("submit", e => {
     e.preventDefault();
     const editId = $("itemEditId").value;
     const name = $("itemName").value.trim();
     if (!name) return;
+    let store = $("itemStore").value;
+    if (store === "__new__") {
+      const typed = $("newStoreName").value.trim().slice(0, 40);
+      if (!typed) {
+        $("newStoreName").focus();
+        return;
+      }
+      store = allStores().find(x => norm(x) === norm(typed)) || typed;
+    }
     const fields = {
       name,
       qty: $("itemQty").value.trim(),
       aisle: $("itemAisle").value,
-      store: $("itemStore").value,
+      store,
       group: $("itemGroup").value.trim(),
       note: $("itemNote").value.trim(),
       mergeKey: resolveMergeKey(name),
