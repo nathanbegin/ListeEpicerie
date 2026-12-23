@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.7.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -98,6 +98,20 @@ function handleAuthError(err) {
 // ==================== SYNCHRO EN DIRECT ====================
 let buildInfo = null;
 let logos = {};
+// Logos fournis par Nathan (chargés depuis leur site). Une image choisie dans Paramètres les remplace.
+const DEFAULT_LOGOS = {
+  "IGA": "https://upload.wikimedia.org/wikipedia/commons/9/93/IGA_%28Qu%C3%A9bec%29_logo.svg",
+  "Maxi": "https://commons.wikimedia.org/wiki/Special:FilePath/Maxi_(Canadian_supermarket)_logo.svg",
+  "Costco": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Costco_Wholesale_logo_2010-10-26.svg/1280px-Costco_Wholesale_logo_2010-10-26.svg.png",
+  "La Moisson": "https://lespagesvertes.ca/wp-content/uploads/2019/11/1376_geodir_logo_logo-lamoisson-new-1.png",
+  "SAQ": "https://sadlp.ca/upload/repertoire/membre/logo_saq.png"
+};
+const brokenLogos = new Set();
+function logoOf(store) {
+  if (logos[store]) return logos[store];
+  if (DEFAULT_LOGOS[store] && !brokenLogos.has(store)) return DEFAULT_LOGOS[store];
+  return "";
+}
 function renderVersion() {
   const sha = buildInfo && buildInfo.sha ? ` (${buildInfo.sha})` : "";
   $("appVersion").textContent = `${APP_VERSION}${sha}`;
@@ -411,11 +425,23 @@ function initials(name) {
 // Logo choisi dans Paramètres, sinon un rond avec les initiales aux couleurs de l'épicerie.
 function storeIcon(store, { large = false } = {}) {
   if (!store) return null;
-  if (logos[store]) {
+  const src = logoOf(store);
+  if (src) {
     const img = document.createElement("img");
     img.className = "store-icon" + (large ? " lg" : "");
-    img.src = logos[store];
+    img.src = src;
     img.alt = store;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => {
+      // Image introuvable : on revient aux initiales.
+      if (!logos[store]) brokenLogos.add(store);
+      const fallback = document.createElement("span");
+      fallback.className = "store-icon store-badge" + (large ? " lg" : "");
+      fallback.dataset.store = store;
+      fallback.textContent = initials(store);
+      img.replaceWith(fallback);
+    }, { once: true });
     return img;
   }
   const span = document.createElement("span");
@@ -723,7 +749,7 @@ function buildItemRow(item, recipe) {
 
   const actions = document.createElement("div");
   actions.className = "item-actions";
-  const itemIcon = item.store && logos[item.store] ? storeIcon(item.store) : null;
+  const itemIcon = item.store && logoOf(item.store) ? storeIcon(item.store) : null;
   if (itemIcon) actions.appendChild(itemIcon);
   actions.appendChild(makeStoreSelect(item.store, store => doOp("setStore", { ids: [item.id], store, label: item.name })));
 
@@ -1126,7 +1152,7 @@ function buildEntryRow(entry, { showStoreBadge = false } = {}) {
 
   const actions = document.createElement("div");
   actions.className = "item-actions";
-  const entryIcon = entry.store && logos[entry.store] ? storeIcon(entry.store) : null;
+  const entryIcon = entry.store && logoOf(entry.store) ? storeIcon(entry.store) : null;
   if (entryIcon) actions.appendChild(entryIcon);
   actions.appendChild(makeStoreSelect(entry.store, store => doOp("setStore", { ids: entry.ids, store, label: entry.name }), { mixed: entry.store === null }));
   if (entry.occurrences.length === 1) {
@@ -1331,7 +1357,7 @@ function renderLogoRows() {
     name.className = "logo-name";
     name.textContent = store;
     row.appendChild(name);
-    row.appendChild(smallBtn(logos[store] ? "Changer" : "Choisir", () => {
+    row.appendChild(smallBtn(logoOf(store) ? "Changer" : "Choisir", () => {
       logoTarget = store;
       $("logoInput").click();
     }));

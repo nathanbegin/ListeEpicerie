@@ -1,5 +1,5 @@
 // Service worker : l'app s'ouvre hors ligne; la liste elle-même passe toujours par le réseau (/api).
-const CACHE = "epicerie-1.6.0";
+const CACHE = "epicerie-1.7.0";
 const SHELL = [
   "/",
   "/index.html",
