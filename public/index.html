@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Liste d'épicerie de Noël — 25 &amp; 26 décembre</title>
+  <meta name="description" content="Liste d'épicerie partagée en direct : recettes, liste unifiée et tri par épicerie." />
+  <meta name="theme-color" content="#7b1f24" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Épicerie" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- En-tête -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="brand-row">
+          <div class="holly-badge" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+              <path d="M16 4l-4.5 7h2.8L9.5 18h3.7L10 25h12l-3.2-7h3.7l-4.8-7h2.8L16 4z" fill="#234a35"/>
+              <circle cx="16" cy="27.5" r="2" fill="#7b1f24"/>
+              <circle cx="12.5" cy="26.5" r="1.6" fill="#7b1f24"/>
+              <circle cx="19.5" cy="26.5" r="1.6" fill="#7b1f24"/>
+              <circle cx="16" cy="3" r="1.4" fill="#b8974f"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="hero-title">Liste d'épicerie de Noël</h1>
+            <div class="hero-meta">
+              <p class="hero-subtitle">25 &amp; 26 décembre</p>
+              <span class="save-pill" id="saveStatus">Connexion…</span>
+              <button type="button" class="who-chip" id="whoChip" title="Changer de nom">Moi</button>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-burgundy" id="btnAddItemGlobal">+ Ajouter un article</button>
+          <button type="button" class="btn btn-pine" id="btnNewRecipeGlobal">+ Nouvelle recette</button>
+          <button type="button" class="btn btn-gold" id="btnAiImport">Importer avec l'IA</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <span id="progressSummary"><strong>0 / 0</strong> articles cochés</span>
+          <span class="progress-pct" id="progressPct">0 %</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="offline-banner" id="offlineBanner">
+        Hors ligne : tes changements sont gardés sur cet appareil et seront envoyés dès que la connexion revient.
+      </div>
+    </header>
+
+    <!-- Barre d'outils -->
+    <section class="toolbar" aria-label="Navigation et outils">
+      <div class="tabs-row" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="recipe" role="tab" aria-selected="true">Par recette</button>
+        <button type="button" class="tab-btn" data-tab="meal" role="tab" aria-selected="false">Par repas</button>
+        <button type="button" class="tab-btn" data-tab="unified" role="tab" aria-selected="false">Liste unifiée</button>
+        <button type="button" class="tab-btn" data-tab="store" role="tab" aria-selected="false">Par épicerie</button>
+      </div>
+
+      <div class="toolbar-card">
+        <div class="toolbar-line-1">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="searchInput" class="search-input" placeholder="Rechercher un article, une note, une recette, un rayon ou une épicerie…" aria-label="Rechercher" />
+            <button type="button" id="searchClear" class="search-clear" aria-label="Effacer la recherche">&times;</button>
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Filtrer par statut">
+            <button type="button" class="pill-btn active" data-filter="all">Tous</button>
+            <button type="button" class="pill-btn" data-filter="todo">À acheter</button>
+            <button type="button" class="pill-btn" data-filter="done">Cochés</button>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <div class="actions-left">
+            <button type="button" class="btn btn-sm" id="btnExpandAll">Tout déplier</button>
+            <button type="button" class="btn btn-sm" id="btnCollapseAll">Tout plier</button>
+            <button type="button" class="btn btn-sm" id="btnHistory">Historique</button>
+          </div>
+          <div class="actions-right">
+            <button type="button" class="btn btn-sm" id="btnSettings">Paramètres</button>
+            <button type="button" class="btn btn-sm" id="btnExport">Exporter (.json)</button>
+            <button type="button" class="btn btn-sm" id="btnImport">Importer (.json)</button>
+            <input type="file" id="importInput" accept=".json,application/json" style="display:none" />
+            <button type="button" class="btn btn-sm" id="btnPrint">Imprimer</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" id="btnReset">Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contenu principal -->
+    <main id="mainContent"><div class="empty-state">Chargement de la liste…</div></main>
+  </div>
+
+  <!-- MODALE : Bienvenue / nom -->
+  <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal-card compact">
+      <div class="welcome-logo" aria-hidden="true">
+        <div class="holly-badge">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+            <path d="M16 4l-4.5 7h2.8L9.5 18h3.7L10 25h12l-3.2-7h3.7l-4.8-7h2.8L16 4z" fill="#234a35"/>
+            <circle cx="16" cy="27.5" r="2" fill="#7b1f24"/>
+            <circle cx="12.5" cy="26.5" r="1.6" fill="#7b1f24"/>
+            <circle cx="19.5" cy="26.5" r="1.6" fill="#7b1f24"/>
+            <circle cx="16" cy="3" r="1.4" fill="#b8974f"/>
+          </svg>
+        </div>
+      </div>
+      <h2 class="modal-title" id="welcomeTitle" style="text-align:center">Bienvenue sur la liste partagée</h2>
+      <p style="font-size:0.9rem;color:var(--ink-muted);text-align:center;margin:0.4rem 0 1rem">Entre ton nom pour que les autres sachent qui ajoute, modifie ou coche les articles.</p>
+      <form id="welcomeForm">
+        <div class="form-field">
+          <label class="form-label" for="welcomeName">Ton nom *</label>
+          <input type="text" id="welcomeName" class="form-input" placeholder="Ex. : Nathan" maxlength="60" autocomplete="given-name" required />
+        </div>
+        <div class="form-field" id="welcomeCodeWrap" style="display:none">
+          <label class="form-label" for="welcomeCode">Code d'accès de la liste *</label>
+          <input type="password" id="welcomeCode" class="form-input" placeholder="Code fourni par l'organisateur" autocomplete="off" />
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-burgundy">Ouvrir la liste</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : Ajouter / Modifier un article -->
+  <div class="modal-backdrop" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2 class="modal-title" id="itemModalTitle">Ajouter un article</h2>
+        <button type="button" class="icon-btn" data-close="itemModal" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="meta-box" id="itemMeta"></div>
+      <form id="itemForm">
+        <input type="hidden" id="itemEditId" />
+        <div class="form-field">
+          <label class="form-label" for="itemName">Nom de l'article *</label>
+          <input type="text" id="itemName" class="form-input" placeholder="Ex. : Crème 35 %" maxlength="200" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="itemQty">Quantité</label>
+            <input type="text" id="itemQty" class="form-input" placeholder="Ex. : 500 ml" maxlength="120" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="itemStore">Épicerie</label>
+            <select id="itemStore" class="form-select"></select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="itemRecipe">Recette</label>
+            <select id="itemRecipe" class="form-select"></select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="itemAisle">Rayon</label>
+            <select id="itemAisle" class="form-select"></select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="itemGroup">Sous-section (optionnel)</label>
+            <input type="text" id="itemGroup" class="form-input" placeholder="Ex. : Sauce à la viande" maxlength="120" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="itemMerge">Regrouper avec (optionnel)</label>
+            <input type="text" id="itemMerge" class="form-input" list="mergeOptions" placeholder="Ex. : Beurre" maxlength="200" />
+            <datalist id="mergeOptions"></datalist>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="itemNote">Note (optionnel)</label>
+          <input type="text" id="itemNote" class="form-input" placeholder="Ex. : Au choix, sans lactose…" maxlength="300" />
+        </div>
+        <p class="form-hint">Les articles du même nom sont additionnés automatiquement dans la liste unifiée. « Regrouper avec » sert quand les noms diffèrent (ex. « Beurre non salé » avec « Beurre »).</p>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="itemModal">Annuler</button>
+          <button type="submit" class="btn btn-burgundy" id="itemSubmitBtn">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : Nouvelle / Modifier recette -->
+  <div class="modal-backdrop" id="recipeModal" role="dialog" aria-modal="true" aria-labelledby="recipeModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="recipeModalTitle">Nouvelle recette</h2>
+        <button type="button" class="icon-btn" data-close="recipeModal" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="meta-box" id="recipeMeta"></div>
+      <form id="recipeForm">
+        <input type="hidden" id="recipeEditId" />
+        <div class="form-field">
+          <label class="form-label" for="recipeTitle">Nom de la recette *</label>
+          <input type="text" id="recipeTitle" class="form-input" placeholder="Ex. : Salade de chou maison" maxlength="200" required />
+        </div>
+        <div class="form-field" id="recipeMealWrap">
+          <label class="form-label" for="recipeMeal">Repas</label>
+          <select id="recipeMeal" class="form-select"></select>
+        </div>
+        <div class="form-field" id="newMealWrap" style="display:none">
+          <label class="form-label" for="newMealTitle">Nom du nouveau repas *</label>
+          <input type="text" id="newMealTitle" class="form-input" placeholder="Ex. : 24 décembre — Réveillon" maxlength="200" />
+        </div>
+
+        <div id="recipeNewIngredientsSection">
+          <div class="form-field">
+            <label class="form-label" for="recipeBulk">Ingrédients en vrac (1 par ligne, optionnel)</label>
+            <textarea id="recipeBulk" class="form-textarea" placeholder="Chou vert&#10;Mayonnaise — 1 tasse&#10;Vinaigre de cidre"></textarea>
+            <p class="form-hint">Tu peux écrire la quantité après un tiret : « Sirop d'érable — 250 ml ».</p>
+          </div>
+          <div class="form-field">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="form-label" style="margin:0;">Ou ajouter un par un</span>
+              <button type="button" class="btn btn-sm" id="btnAddStructRow">+ Ingrédient</button>
+            </div>
+            <div class="structured-rows" id="structuredRows"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="recipeModal">Annuler</button>
+          <button type="submit" class="btn btn-pine" id="recipeSubmitBtn">Créer la recette</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : Import IA -->
+  <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="aiTitle">Importer une recette avec l'IA</h2>
+        <button type="button" class="icon-btn" data-close="aiModal" aria-label="Fermer">&times;</button>
+      </div>
+
+      <div id="aiStepInput">
+        <p style="font-size:0.88rem;color:var(--ink-muted);margin:0 0 0.7rem">Ajoute des captures d'écran ou des photos d'une recette, ou colle son texte. L'IA en extrait les ingrédients, que tu peux corriger avant de les ajouter.</p>
+        <div class="dropzone" id="aiDrop" tabindex="0" role="button">
+          <strong>Choisir des images</strong> ou les glisser ici (4 au maximum)
+        </div>
+        <input type="file" id="aiFiles" accept="image/*" multiple style="display:none" />
+        <div class="thumbs" id="aiThumbs"></div>
+        <div class="form-field" style="margin-top:0.8rem">
+          <label class="form-label" for="aiText">Ou colle le texte de la recette</label>
+          <textarea id="aiText" class="form-textarea" placeholder="Ingrédients : 2 tasses de farine, 1 c. à thé de sel…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="aiModal">Annuler</button>
+          <button type="button" class="btn btn-burgundy" id="aiAnalyzeBtn">Analyser</button>
+        </div>
+      </div>
+
+      <div id="aiStepReview" style="display:none">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="aiTarget">Ajouter dans</label>
+            <select id="aiTarget" class="form-select"></select>
+          </div>
+          <div class="form-field" id="aiMealWrap">
+            <label class="form-label" for="aiMeal">Repas</label>
+            <select id="aiMeal" class="form-select"></select>
+          </div>
+        </div>
+        <div class="form-field" id="aiNewMealWrap" style="display:none">
+          <label class="form-label" for="aiNewMeal">Nom du nouveau repas *</label>
+          <input type="text" id="aiNewMeal" class="form-input" maxlength="200" />
+        </div>
+        <div class="form-field" id="aiTitleWrap">
+          <label class="form-label" for="aiRecipeTitle">Nom de la nouvelle recette *</label>
+          <input type="text" id="aiRecipeTitle" class="form-input" maxlength="200" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+          <span class="form-label" style="margin:0" id="aiCount"></span>
+          <button type="button" class="btn btn-sm" id="aiAddRow">+ Ligne</button>
+        </div>
+        <div class="ai-rows" id="aiRows"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="aiBackBtn">Retour</button>
+          <button type="button" class="btn btn-pine" id="aiConfirmBtn">Ajouter à la liste</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE : Paramètres -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsTitle">Paramètres</h2>
+        <button type="button" class="icon-btn" data-close="settingsModal" aria-label="Fermer">&times;</button>
+      </div>
+      <form id="settingsForm">
+        <div class="form-field">
+          <label class="form-label" for="setName">Ton nom</label>
+          <input type="text" id="setName" class="form-input" maxlength="60" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setKey">Clé OpenAI (pour l'import IA)</label>
+          <input type="password" id="setKey" class="form-input" placeholder="sk-…" autocomplete="off" spellcheck="false" />
+          <p class="form-hint" id="setKeyStatus">Aucune clé enregistrée.</p>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setModel">Modèle OpenAI</label>
+          <input type="text" id="setModel" class="form-input" placeholder="gpt-4o-mini" maxlength="80" spellcheck="false" />
+          <p class="form-hint">La clé est gardée sur le serveur, jamais renvoyée à l'appareil. Toutes les personnes de la liste peuvent lancer une analyse, payée par ce compte OpenAI.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-outline" id="setRemoveKey" style="margin-right:auto">Retirer la clé</button>
+          <button type="button" class="btn" data-close="settingsModal">Annuler</button>
+          <button type="submit" class="btn btn-burgundy" id="setSaveBtn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : Historique -->
+  <div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="historyTitle">Historique des changements</h2>
+        <button type="button" class="icon-btn" data-close="historyModal" aria-label="Fermer">&times;</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </div>
+
+  <!-- MODALE : Confirmation -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmTitle">Confirmation</h2>
+        <button type="button" class="icon-btn" data-close="confirmModal" aria-label="Fermer">&times;</button>
+      </div>
+      <p id="confirmText" style="margin:0.2rem 0 0; font-size:0.92rem; color:var(--ink-muted);"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="confirmModal">Annuler</button>
+        <button type="button" class="btn btn-burgundy" id="confirmOkBtn">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE : Réinitialisation -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2 class="modal-title" id="resetTitle">Réinitialiser la liste</h2>
+        <button type="button" class="icon-btn" data-close="resetModal" aria-label="Fermer">&times;</button>
+      </div>
+      <p style="margin:0.2rem 0 0; font-size:0.92rem; color:var(--ink-muted);">Ces actions changent la liste pour tout le monde :</p>
+      <div class="modal-footer" style="flex-direction:column; align-items:stretch;">
+        <button type="button" class="btn btn-pine" id="btnUncheckAll">Tout décocher (garder les recettes et ajouts)</button>
+        <button type="button" class="btn btn-burgundy" id="btnFactoryReset">Restaurer la liste de départ complète</button>
+        <button type="button" class="btn" data-close="resetModal">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

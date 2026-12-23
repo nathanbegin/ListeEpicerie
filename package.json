@@ -1,0 +1,17 @@
+{
+  "name": "liste-epicerie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Liste d'épicerie collaborative en direct (PWA) — Vercel + Neon",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
+  }
+}
