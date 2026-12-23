@@ -15,7 +15,7 @@ Hébergée sur **Vercel** avec une base **Neon Postgres**. Aucun Vercel Blob.
   avec une notification (« Marie a coché « Beurre » ») et un **Historique** complet (qui a ajouté, modifié ou coché quoi).
 - **Hors ligne** : l'app s'ouvre sans réseau; les changements faits hors ligne sont envoyés au retour de la connexion.
 - **Import avec l'IA** : captures d'écran, photos ou texte d'une recette → OpenAI extrait les ingrédients, qu'on corrige avant de les ajouter.
-  La clé OpenAI s'entre dans **Paramètres**; elle est gardée dans Neon et n'est jamais renvoyée à l'appareil.
+  La clé OpenAI vient de la variable Vercel `OPEN_AI_KEY`; on peut la remplacer dans **Paramètres**. Elle reste sur le serveur et n'est jamais renvoyée à l'appareil.
 - Installable sur téléphone (« Ajouter à l'écran d'accueil »), impression, export/import JSON (compatible avec l'ancien fichier).
 
 ## Pourquoi pas de WebSocket
@@ -54,7 +54,7 @@ test/              tests de l'addition des quantités (npm test)
 | --- | --- | --- |
 | `DATABASE_URL` | oui | Ajoutée par l'intégration Neon |
 | `LIST_CODE` | non | Si définie, un code d'accès est demandé à l'ouverture (en plus du nom) |
-| `OPENAI_API_KEY` | non | Clé par défaut si aucune clé n'est entrée dans Paramètres |
+| `OPEN_AI_KEY` | non | Clé OpenAI par défaut (gardée côté serveur). Une clé entrée dans Paramètres la remplace. `OPENAI_API_KEY` est aussi accepté |
 | `OPENAI_MODEL` | non | Modèle par défaut (sinon `gpt-4o-mini`) |
 
 ## Développement

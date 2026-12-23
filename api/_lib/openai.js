@@ -4,9 +4,10 @@ export const DEFAULT_MODEL = "gpt-4o-mini";
 
 export async function openaiConfig() {
   const [keyRow, modelRow] = await Promise.all([getSetting("openai_key"), getSetting("openai_model")]);
-  const key = (keyRow && keyRow.value) || process.env.OPENAI_API_KEY || "";
+  const envKey = process.env.OPEN_AI_KEY || process.env.OPENAI_API_KEY || "";
+  const key = (keyRow && keyRow.value) || envKey;
   const model = (modelRow && modelRow.value) || process.env.OPENAI_MODEL || DEFAULT_MODEL;
-  return { key, model, keyRow, modelRow, fromEnv: !(keyRow && keyRow.value) && !!process.env.OPENAI_API_KEY };
+  return { key, model, keyRow, modelRow, fromEnv: !(keyRow && keyRow.value) && !!envKey, hasEnvKey: !!envKey };
 }
 
 export function keyHint(key) {

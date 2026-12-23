@@ -1296,8 +1296,8 @@ async function openSettings() {
     $("setModel").placeholder = s.defaultModel || "gpt-4o-mini";
     if (s.hasKey) {
       $("setKeyStatus").textContent = s.fromEnv
-        ? `Clé fournie par le serveur (${s.keyHint}).`
-        : `Clé enregistrée : ${s.keyHint}${s.keyUpdatedBy ? ` (par ${s.keyUpdatedBy})` : ""}. Laisse vide pour la garder.`;
+        ? "La clé configurée dans Vercel (OPEN_AI_KEY) est utilisée. Entre une autre clé ici seulement pour la remplacer."
+        : `Clé enregistrée : ${s.keyHint}${s.keyUpdatedBy ? ` (par ${s.keyUpdatedBy})` : ""}. Laisse vide pour la garder.${s.hasEnvKey ? " Si tu la retires, la clé de Vercel reprend le relais." : ""}`;
       $("setRemoveKey").style.display = s.fromEnv ? "none" : "";
     } else {
       $("setKeyStatus").textContent = "Aucune clé enregistrée. Crée-en une sur platform.openai.com, section API keys.";

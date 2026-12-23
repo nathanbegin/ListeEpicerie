@@ -33,7 +33,8 @@ export default async function handler(req, res) {
     const cfg = await openaiConfig();
     send(res, 200, {
       hasKey: !!cfg.key,
-      keyHint: keyHint(cfg.key),
+      keyHint: cfg.fromEnv ? "" : keyHint(cfg.key),
+      hasEnvKey: cfg.hasEnvKey,
       fromEnv: cfg.fromEnv,
       model: cfg.model,
       defaultModel: DEFAULT_MODEL,
