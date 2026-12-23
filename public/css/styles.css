@@ -1441,3 +1441,13 @@ button, input, select, textarea { font-family: var(--font-sans); }
 @media print {
   .hero-actions, .who-chip, .subfilter-row, .store-select, .offline-banner { display: none !important; }
 }
+
+/* Surlignage choisi dans « Modifier l'article » */
+.item-row.hl-pink { background: rgba(252, 231, 240, 0.7); }
+.item-row.hl-yellow { background: rgba(254, 244, 214, 0.85); }
+.item-row.hl-green { background: rgba(231, 240, 235, 0.95); }
+.item-row.hl-blue { background: rgba(229, 238, 251, 0.9); }
+.item-row.hl-purple { background: rgba(243, 232, 245, 0.9); }
+@media print {
+  .item-row[class*="hl-"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

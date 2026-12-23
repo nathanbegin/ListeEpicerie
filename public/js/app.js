@@ -248,6 +248,7 @@ function applyLocal(s, op) {
       const { recipeId, ...fields } = p.item;
       Object.assign(f.item, fields, { updatedBy: me, updatedAt: now });
       if (!fields.mergeKey) delete f.item.mergeKey;
+      if (!fields.photoMark) delete f.item.photoMark;
       if (recipeId && recipeId !== f.recipe.id) {
         const target = s.recipes.find(x => x.id === recipeId);
         if (target) {
@@ -360,6 +361,31 @@ function fillSelect(selectEl, options, selectedVal) {
     if (opt.value === selectedVal) opt.selected = true;
     selectEl.appendChild(opt);
   });
+}
+
+const COLOR_OPTIONS = [
+  { value: "none", label: "Aucune" },
+  { value: "pink", label: "Rose" },
+  { value: "yellow", label: "Jaune" },
+  { value: "green", label: "Vert" },
+  { value: "blue", label: "Bleu" },
+  { value: "purple", label: "Mauve" }
+];
+const MARK_OPTIONS = [
+  { value: "", label: "Aucun" },
+  { value: "check", label: "✓ vert (coché sur la photo)" },
+  { value: "tilde", label: "~ jaune (à vérifier)" }
+];
+
+// Couleur affichée : celle choisie, sinon le rose d'origine de la photo.
+function colorOf(item) {
+  if (item.color) return item.color === "none" ? "" : item.color;
+  return item.photoMark === "pink" || item.photoMark === "pink-check" ? "pink" : "";
+}
+function markOf(item) {
+  if (item.photoMark === "check" || item.photoMark === "pink-check") return "check";
+  if (item.photoMark === "tilde") return "tilde";
+  return "";
 }
 
 const STORE_OPTIONS = [{ value: "", label: "À classer" }, ...STORES.map(s => ({ value: s, label: s }))];
@@ -498,6 +524,8 @@ function openItemModal({ editItem = null, recipeId = "", aisle = "", store = nul
   $("mergeOptions").innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join("");
 
   fillSelect($("itemAisle"), AISLES, isEdit ? editItem.aisle : (aisle || "Épicerie / garde-manger"));
+  fillSelect($("itemColor"), COLOR_OPTIONS, isEdit ? (colorOf(editItem) || "none") : "none");
+  fillSelect($("itemMark"), MARK_OPTIONS, isEdit ? markOf(editItem) : "");
   fillSelect($("itemStore"), STORE_OPTIONS, isEdit ? (editItem.store || "") : (store != null ? store : ""));
   $("itemStore").dataset.touched = isEdit || store != null ? "1" : "";
   const g = generalRecipe();
@@ -601,7 +629,8 @@ function buildItemRow(item, recipe) {
   const li = document.createElement("li");
   li.className = "item-row";
   if (item.checked) li.classList.add("is-checked");
-  if (item.photoMark === "pink" || item.photoMark === "pink-check") li.classList.add("photo-pink");
+  const color = colorOf(item);
+  if (color) li.classList.add(`hl-${color}`);
 
   const chk = document.createElement("input");
   chk.type = "checkbox";
@@ -639,21 +668,21 @@ function buildItemRow(item, recipe) {
 
   const badges = document.createElement("div");
   badges.className = "badges-line";
-  if (item.photoMark === "check" || item.photoMark === "pink-check") {
+  if (markOf(item) === "check") {
     const b = document.createElement("span");
     b.className = "badge badge-check";
     b.textContent = "✓";
     b.title = "Coché en vert sur la photo";
     badges.appendChild(b);
   }
-  if (item.photoMark === "tilde") {
+  if (markOf(item) === "tilde") {
     const b = document.createElement("span");
     b.className = "badge badge-tilde";
     b.textContent = "~";
     b.title = "Vague jaune sur la photo";
     badges.appendChild(b);
   }
-  if (item.photoMark === "pink" || item.photoMark === "pink-check") {
+  if (!item.color && (item.photoMark === "pink" || item.photoMark === "pink-check")) {
     const b = document.createElement("span");
     b.className = "badge badge-pink";
     b.textContent = "rose";
@@ -1018,6 +1047,8 @@ function buildEntries({ byStore = false } = {}) {
 function buildEntryRow(entry, { showStoreBadge = false } = {}) {
   const li = document.createElement("li");
   li.className = "item-row" + (entry.allDone ? " is-checked" : "");
+  const entryColor = entry.occurrences.map(o => colorOf(o.item)).find(Boolean);
+  if (entryColor) li.classList.add(`hl-${entryColor}`);
 
   const chk = document.createElement("input");
   chk.type = "checkbox";
@@ -1684,6 +1715,8 @@ function bindEvents() {
       group: $("itemGroup").value.trim(),
       note: $("itemNote").value.trim(),
       mergeKey: resolveMergeKey(name),
+      color: $("itemColor").value,
+      photoMark: $("itemMark").value || null,
       recipeId: $("itemRecipe").value
     };
     if (editId) {

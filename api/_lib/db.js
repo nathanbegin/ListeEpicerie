@@ -71,6 +71,7 @@ export const SCHEMA = [
     updated_at timestamptz not null default now()
   )`,
   `create index if not exists items_recipe_idx on items(recipe_id)`,
+  `alter table items add column if not exists color text`,
   `create table if not exists events (
     id bigserial primary key,
     at timestamptz not null default now(),
@@ -168,14 +169,25 @@ function itemRow(it, recipeId, author) {
     clip(it.group, 120),
     clip(it.note, 300),
     it.mergeKey ? clip(it.mergeKey, 200) : null,
-    it.photoMark || null,
+    validMark(it.photoMark),
+    validColor(it.color),
     !!it.checked,
     it.checked ? it.checkedBy || author : null,
     it.createdBy || author,
     it.updatedBy || author
   ];
 }
-const ITEM_COLS = ["id", "recipe_id", "name", "qty", "aisle", "store", "grp", "note", "merge_key", "photo_mark", "checked", "checked_by", "created_by", "updated_by"];
+const ITEM_COLS = ["id", "recipe_id", "name", "qty", "aisle", "store", "grp", "note", "merge_key", "photo_mark", "color", "checked", "checked_by", "created_by", "updated_by"];
+
+// Couleur de surlignage : null = celle du repère d'origine (rose de la photo), "none" = aucune.
+export const COLORS = ["none", "pink", "yellow", "green", "blue", "purple"];
+const MARKS = ["check", "tilde", "pink", "pink-check"];
+function validColor(c) {
+  return COLORS.includes(c) ? c : null;
+}
+function validMark(m) {
+  return MARKS.includes(m) ? m : null;
+}
 
 function listQueries(db, { meals, recipes }, author) {
   const items = [];
@@ -220,6 +232,7 @@ export async function loadState(since = 0) {
       note: it.note,
       mergeKey: it.merge_key || undefined,
       photoMark: it.photo_mark || undefined,
+      color: it.color || undefined,
       checked: it.checked,
       checkedBy: it.checked_by || undefined,
       checkedAt: it.checked_at || undefined,
@@ -277,7 +290,9 @@ function itemFields(it) {
     store: clip(it.store, 40),
     group: clip(it.group, 120),
     note: clip(it.note, 300),
-    mergeKey: it.mergeKey ? clip(it.mergeKey, 200) : null
+    mergeKey: it.mergeKey ? clip(it.mergeKey, 200) : null,
+    color: validColor(it.color),
+    photoMark: validMark(it.photoMark)
   };
 }
 
@@ -297,8 +312,8 @@ export function buildOp(db, op, author) {
       if (!it.id || !it.recipeId) throw badRequest("Article incomplet.");
       return {
         queries: [
-          db`insert into items (id, recipe_id, name, qty, aisle, store, grp, note, merge_key, created_by, updated_by)
-             values (${clip(it.id, 100)}, ${clip(it.recipeId, 100)}, ${f.name}, ${f.qty}, ${f.aisle}, ${f.store}, ${f.group}, ${f.note}, ${f.mergeKey}, ${author}, ${author})
+          db`insert into items (id, recipe_id, name, qty, aisle, store, grp, note, merge_key, color, photo_mark, created_by, updated_by)
+             values (${clip(it.id, 100)}, ${clip(it.recipeId, 100)}, ${f.name}, ${f.qty}, ${f.aisle}, ${f.store}, ${f.group}, ${f.note}, ${f.mergeKey}, ${f.color}, ${f.photoMark}, ${author}, ${author})
              on conflict (id) do nothing`
         ],
         summary: `a ajouté ${q(f.name)}${f.qty ? ` (${f.qty})` : ""}${label ? ` dans ${q(label)}` : ""}`
@@ -312,7 +327,8 @@ export function buildOp(db, op, author) {
       return {
         queries: [
           db`update items set name = ${f.name}, qty = ${f.qty}, aisle = ${f.aisle}, store = ${f.store}, grp = ${f.group},
-             note = ${f.note}, merge_key = ${f.mergeKey}, recipe_id = coalesce(${recipeId}, recipe_id),
+             note = ${f.note}, merge_key = ${f.mergeKey}, color = ${f.color}, photo_mark = ${f.photoMark},
+             recipe_id = coalesce(${recipeId}, recipe_id),
              updated_by = ${author}, updated_at = now()
              where id = ${id}`
         ],
