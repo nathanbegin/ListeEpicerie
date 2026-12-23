@@ -346,6 +346,12 @@
           <input type="text" id="setModel" class="form-input" placeholder="gpt-4o-mini" maxlength="80" spellcheck="false" />
           <p class="form-hint">La clé est gardée sur le serveur, jamais renvoyée à l'appareil. Toutes les personnes de la liste peuvent lancer une analyse, payée par ce compte OpenAI.</p>
         </div>
+        <div class="form-field">
+          <span class="form-label">Logos des épiceries</span>
+          <p class="form-hint" style="margin:0 0 0.4rem">Choisis une image pour chaque épicerie (par exemple une capture du logo). Elle s'affiche pour tout le monde.</p>
+          <div class="logo-rows" id="logoRows"></div>
+          <input type="file" id="logoInput" accept="image/*" style="display:none" />
+        </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-danger-outline" id="setRemoveKey" style="margin-right:auto">Retirer la clé</button>
           <button type="button" class="btn" data-close="settingsModal">Annuler</button>

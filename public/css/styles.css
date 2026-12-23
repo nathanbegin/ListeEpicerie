@@ -1482,3 +1482,37 @@ button, input, select, textarea { font-family: var(--font-sans); }
   word-break: break-word;
 }
 .thumbs .file-thumb strong { font-size: 0.9rem; }
+
+/* Logos des épiceries */
+.store-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--bg-cream-deep);
+  vertical-align: middle;
+}
+.store-icon.lg { width: 30px; height: 30px; border-radius: 8px; }
+span.store-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+span.store-icon.lg { font-size: 0.74rem; }
+.card-title .store-icon { margin-right: 0.45rem; }
+.logo-rows { display: flex; flex-direction: column; gap: 0.4rem; }
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--bg-cream-deep);
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+}
+.logo-row .logo-name { flex: 1; font-size: 0.88rem; font-weight: 600; }

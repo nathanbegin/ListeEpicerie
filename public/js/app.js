@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -97,6 +97,7 @@ function handleAuthError(err) {
 
 // ==================== SYNCHRO EN DIRECT ====================
 let buildInfo = null;
+let logos = {};
 function renderVersion() {
   const sha = buildInfo && buildInfo.sha ? ` (${buildInfo.sha})` : "";
   $("appVersion").textContent = `${APP_VERSION}${sha}`;
@@ -123,6 +124,7 @@ function receive(data, { silent = false } = {}) {
     }
     if ($("historyModal").classList.contains("open")) renderHistory();
   }
+  if (data.logos) logos = data.logos;
   if (data.state) {
     serverState = data.state;
     rebuildState();
@@ -398,6 +400,30 @@ function allStores() {
 }
 function storeOptions() {
   return [{ value: "", label: "À classer" }, ...allStores().map(s => ({ value: s, label: s }))];
+}
+
+function initials(name) {
+  const words = String(name).split(/\s+/).filter(w => w.length > 1 || /[A-Z0-9]/.test(w));
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return String(name).slice(0, 3).toUpperCase();
+}
+
+// Logo choisi dans Paramètres, sinon un rond avec les initiales aux couleurs de l'épicerie.
+function storeIcon(store, { large = false } = {}) {
+  if (!store) return null;
+  if (logos[store]) {
+    const img = document.createElement("img");
+    img.className = "store-icon" + (large ? " lg" : "");
+    img.src = logos[store];
+    img.alt = store;
+    return img;
+  }
+  const span = document.createElement("span");
+  span.className = "store-icon store-badge" + (large ? " lg" : "");
+  span.dataset.store = store;
+  span.textContent = initials(store);
+  span.setAttribute("aria-hidden", "true");
+  return span;
 }
 
 function storeLabel(s) {
@@ -697,6 +723,8 @@ function buildItemRow(item, recipe) {
 
   const actions = document.createElement("div");
   actions.className = "item-actions";
+  const itemIcon = item.store && logos[item.store] ? storeIcon(item.store) : null;
+  if (itemIcon) actions.appendChild(itemIcon);
   actions.appendChild(makeStoreSelect(item.store, store => doOp("setStore", { ids: [item.id], store, label: item.name })));
 
   const editBtn = document.createElement("button");
@@ -1098,6 +1126,8 @@ function buildEntryRow(entry, { showStoreBadge = false } = {}) {
 
   const actions = document.createElement("div");
   actions.className = "item-actions";
+  const entryIcon = entry.store && logos[entry.store] ? storeIcon(entry.store) : null;
+  if (entryIcon) actions.appendChild(entryIcon);
   actions.appendChild(makeStoreSelect(entry.store, store => doOp("setStore", { ids: entry.ids, store, label: entry.name }), { mixed: entry.store === null }));
   if (entry.occurrences.length === 1) {
     const o = entry.occurrences[0];
@@ -1114,7 +1144,7 @@ function buildEntryRow(entry, { showStoreBadge = false } = {}) {
   return li;
 }
 
-function entryCard(title, entries, { addOpts = {}, groupByAisle = false, showStoreBadge = false } = {}) {
+function entryCard(title, entries, { addOpts = {}, groupByAisle = false, showStoreBadge = false, store = null } = {}) {
   const card = document.createElement("article");
   card.className = "card";
   const doneCount = entries.filter(e => e.allDone).length;
@@ -1131,6 +1161,13 @@ function entryCard(title, entries, { addOpts = {}, groupByAisle = false, showSto
     openItemModal(addOpts);
   });
   header.querySelector(".card-header-right").appendChild(addBtn);
+  const icon = store ? storeIcon(store, { large: true }) : null;
+  if (icon) {
+    const h3 = header.querySelector(".card-title");
+    h3.style.display = "flex";
+    h3.style.alignItems = "center";
+    h3.prepend(icon);
+  }
   card.appendChild(header);
 
   const body = document.createElement("div");
@@ -1210,7 +1247,7 @@ function renderStoreView(main) {
     if (ui.storeFilter !== "all" && ui.storeFilter !== s) return;
     const list = entries.filter(e => (e.stores[0] || "") === s);
     if (!list.length) return;
-    const card = entryCard(storeLabel(s), list, { addOpts: { store: s }, groupByAisle: true });
+    const card = entryCard(storeLabel(s), list, { addOpts: { store: s }, groupByAisle: true, store: s });
     if (ui.storeFilter !== "all") card.classList.add("card-wide");
     grid.appendChild(card);
   });
@@ -1282,11 +1319,71 @@ function openWelcome() {
 }
 
 // ==================== PARAMÈTRES ====================
+let logoTarget = "";
+function renderLogoRows() {
+  const wrap = $("logoRows");
+  wrap.innerHTML = "";
+  allStores().forEach(store => {
+    const row = document.createElement("div");
+    row.className = "logo-row";
+    row.appendChild(storeIcon(store, { large: true }));
+    const name = document.createElement("span");
+    name.className = "logo-name";
+    name.textContent = store;
+    row.appendChild(name);
+    row.appendChild(smallBtn(logos[store] ? "Changer" : "Choisir", () => {
+      logoTarget = store;
+      $("logoInput").click();
+    }));
+    if (logos[store]) {
+      const rm = smallBtn("Retirer", async () => {
+        try {
+          await api("/api/settings", { method: "POST", body: { removeLogo: store } });
+          delete logos[store];
+          renderLogoRows();
+          render();
+          toast(`Logo de ${store} retiré`);
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+      row.appendChild(rm);
+    }
+    wrap.appendChild(row);
+  });
+}
+
+function logoFromFile(file, side = 128) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      let data = canvas.toDataURL("image/png");
+      if (data.length > 85000) data = canvas.toDataURL("image/jpeg", 0.85);
+      resolve(data);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Image illisible"));
+    };
+    img.src = url;
+  });
+}
+
 async function openSettings() {
   $("setName").value = me;
   $("setKey").value = "";
   $("setKeyStatus").textContent = "Lecture…";
   $("setRemoveKey").style.display = "none";
+  renderLogoRows();
   openModal("settingsModal");
   try {
     const s = await api("/api/settings");
@@ -1865,6 +1962,21 @@ function bindEvents() {
       toast(err.message);
     } finally {
       btn.disabled = false;
+    }
+  });
+  $("logoInput").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || !logoTarget) return;
+    try {
+      const data = await logoFromFile(file);
+      await api("/api/settings", { method: "POST", body: { logo: { store: logoTarget, data } } });
+      logos[logoTarget] = data;
+      renderLogoRows();
+      render();
+      toast(`Logo de ${logoTarget} enregistré`);
+    } catch (err) {
+      toast(err.message);
     }
   });
   $("setRemoveKey").addEventListener("click", () => {

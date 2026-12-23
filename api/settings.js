@@ -23,6 +23,21 @@ export default async function handler(req, res) {
         await setSetting("openai_key", key, author);
         changes.push("a enregistré une clé OpenAI");
       }
+      if (body.logo && typeof body.logo === "object") {
+        const store = clip(body.logo.store, 40);
+        const data = String(body.logo.data || "");
+        if (!store) return send(res, 400, { error: "Épicerie manquante." });
+        if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 90000) {
+          return send(res, 400, { error: "Image de logo invalide ou trop lourde." });
+        }
+        await setSetting(`store_logo:${store}`, data, author);
+        changes.push(`a mis un logo pour ${store}`);
+      }
+      if (typeof body.removeLogo === "string" && body.removeLogo) {
+        const store = clip(body.removeLogo, 40);
+        await setSetting(`store_logo:${store}`, null, author);
+        changes.push(`a retiré le logo de ${store}`);
+      }
       if (typeof body.model === "string") {
         const model = clip(body.model, 80).replace(/[^A-Za-z0-9._:\-]/g, "");
         await setSetting("openai_model", model || null, author);

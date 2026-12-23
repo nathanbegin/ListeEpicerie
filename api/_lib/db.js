@@ -210,15 +210,18 @@ export function clip(v, max) {
 // --- Lecture ---------------------------------------------------------------
 export async function loadState(since = 0) {
   const db = sql();
-  const [meals, recipes, items, latestRows, events] = await db.transaction([
+  const [meals, recipes, items, latestRows, events, logoRows] = await db.transaction([
     db`select id, title, custom from meals order by pos`,
     db`select * from recipes order by pos`,
     db`select * from items order by pos`,
     db`select coalesce(max(id), 0)::bigint as latest from events`,
     since > 0
       ? db`select id, at, author, type, summary from events where id > ${since} order by id desc limit 60`
-      : db`select id, at, author, type, summary from events order by id desc limit 60`
+      : db`select id, at, author, type, summary from events order by id desc limit 60`,
+    db`select key, value from settings where key like 'store_logo:%'`
   ]);
+  const logos = {};
+  for (const row of logoRows) logos[row.key.slice("store_logo:".length)] = row.value;
   const byRecipe = new Map();
   for (const it of items) {
     if (!byRecipe.has(it.recipe_id)) byRecipe.set(it.recipe_id, []);
@@ -246,6 +249,7 @@ export async function loadState(since = 0) {
   return {
     latest: Number(latestRows[0].latest),
     build: { sha: sha.slice(0, 7) },
+    logos,
     events: events.map(e => ({ ...e, id: Number(e.id) })),
     state: {
       meals: meals.map(m => ({ id: m.id, title: m.title, custom: m.custom })),
