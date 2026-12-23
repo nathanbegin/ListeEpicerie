@@ -348,6 +348,13 @@ export function buildOp(db, op, author) {
         summary: `a supprimé ${q(label || "un article")}`
       };
     }
+    case "deleteItems": {
+      const ids = idList(p.ids);
+      return {
+        queries: [db`delete from items where id = any(${ids}::text[])`],
+        summary: `a supprimé ${q(label || `${ids.length} article(s)`)}${ids.length > 1 ? ` (${ids.length} recettes)` : ""}`
+      };
+    }
     case "checkItems": {
       const ids = idList(p.ids);
       const checked = !!p.checked;

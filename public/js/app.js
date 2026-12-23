@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -288,6 +288,11 @@ function applyLocal(s, op) {
     case "deleteItem": {
       const f = findItem(s, p.id);
       if (f) f.recipe.items.splice(f.idx, 1);
+      break;
+    }
+    case "deleteItems": {
+      const ids = new Set(p.ids);
+      for (const r of s.recipes) r.items = r.items.filter(i => !ids.has(i.id));
       break;
     }
     case "checkItems": {
@@ -570,6 +575,7 @@ function openItemModal({ editItem = null, recipeId = "", aisle = "", store = nul
   $("itemModalTitle").textContent = isEdit ? "Modifier l'article" : "Ajouter un article";
   $("itemSubmitBtn").textContent = isEdit ? "Enregistrer" : "Ajouter";
   $("itemEditId").value = isEdit ? editItem.id : "";
+  $("itemDeleteBtn").style.display = isEdit ? "" : "none";
   $("itemName").value = isEdit ? editItem.name : "";
   $("itemQty").value = isEdit ? (editItem.qty || "") : "";
   $("itemGroup").value = isEdit ? (editItem.group || "") : "";
@@ -1165,6 +1171,20 @@ function buildEntryRow(entry, { showStoreBadge = false } = {}) {
     editBtn.addEventListener("click", () => openItemModal({ editItem: o.item, recipeId: o.recipe.id }));
     actions.appendChild(editBtn);
   }
+  const delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.className = "icon-btn danger";
+  delBtn.title = "Supprimer l'article";
+  delBtn.innerHTML = svgIcon("trash");
+  delBtn.addEventListener("click", () => {
+    const names = [...new Set(entry.occurrences.map(o => (o.recipe.isGeneral ? "Général" : o.recipe.title)))];
+    const where = names.length > 1 ? `de ses ${names.length} recettes (${names.join(", ")})` : `de « ${names[0]} »`;
+    askConfirm("Supprimer cet article ?", `Retirer « ${entry.name} » ${where} pour tout le monde ?`, "Supprimer", () => {
+      doOp("deleteItems", { ids: entry.ids, label: entry.name });
+      toast("Article supprimé");
+    });
+  });
+  actions.appendChild(delBtn);
 
   li.append(chk, label, actions);
   return li;
@@ -1850,6 +1870,16 @@ function bindEvents() {
     const d = detectAisle(e.target.value, "");
     if (d) $("itemAisle").value = d;
     if (!$("itemStore").dataset.touched) $("itemStore").value = detectStore(e.target.value);
+  });
+  $("itemDeleteBtn").addEventListener("click", () => {
+    const id = $("itemEditId").value;
+    const f = id ? findItem(state, id) : null;
+    if (!f) return;
+    askConfirm("Supprimer cet article ?", `Retirer « ${f.item.name} » de « ${f.recipe.isGeneral ? "Général" : f.recipe.title} » pour tout le monde ?`, "Supprimer", () => {
+      closeModal("itemModal");
+      doOp("deleteItem", { id, label: f.item.name });
+      toast("Article supprimé");
+    });
   });
   $("itemStore").addEventListener("change", () => {
     $("itemStore").dataset.touched = "1";
