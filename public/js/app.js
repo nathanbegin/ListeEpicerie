@@ -10,7 +10,7 @@ const LS = {
   cache: "epicerie_cache_v1",
   queue: "epicerie_queue_v1"
 };
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 const POLL_MS = 2500;
 const SEED_AUTHOR = "Liste de départ";
 const GENERAL_ID = "general";
@@ -382,21 +382,10 @@ const COLOR_OPTIONS = [
   { value: "blue", label: "Bleu" },
   { value: "purple", label: "Mauve" }
 ];
-const MARK_OPTIONS = [
-  { value: "", label: "Aucun" },
-  { value: "check", label: "✓ vert (coché sur la photo)" },
-  { value: "tilde", label: "~ jaune (à vérifier)" }
-];
-
 // Couleur affichée : celle choisie, sinon le rose d'origine de la photo.
 function colorOf(item) {
   if (item.color) return item.color === "none" ? "" : item.color;
   return item.photoMark === "pink" || item.photoMark === "pink-check" ? "pink" : "";
-}
-function markOf(item) {
-  if (item.photoMark === "check" || item.photoMark === "pink-check") return "check";
-  if (item.photoMark === "tilde") return "tilde";
-  return "";
 }
 
 // Épiceries : les 5 de base + celles ajoutées par quelqu'un (déduites des articles, donc partagées).
@@ -431,9 +420,6 @@ function makeStoreSelect(current, onChange, { mixed = false } = {}) {
   return sel;
 }
 
-function isPhotoCheckItem(it) {
-  return it.photoMark === "check" || it.photoMark === "pink-check";
-}
 
 function matchesSearch(item, recipe, query) {
   if (!query) return true;
@@ -546,7 +532,6 @@ function openItemModal({ editItem = null, recipeId = "", aisle = "", store = nul
 
   fillSelect($("itemAisle"), AISLES, isEdit ? editItem.aisle : (aisle || "Épicerie / garde-manger"));
   fillSelect($("itemColor"), COLOR_OPTIONS, isEdit ? (colorOf(editItem) || "none") : "none");
-  fillSelect($("itemMark"), MARK_OPTIONS, isEdit ? markOf(editItem) : "");
   fillSelect($("itemStore"), [...storeOptions(), { value: "__new__", label: "+ Nouvelle épicerie…" }], isEdit ? (editItem.store || "") : (store != null ? store : ""));
   $("newStoreWrap").style.display = "none";
   $("newStoreName").value = "";
@@ -691,27 +676,6 @@ function buildItemRow(item, recipe) {
 
   const badges = document.createElement("div");
   badges.className = "badges-line";
-  if (markOf(item) === "check") {
-    const b = document.createElement("span");
-    b.className = "badge badge-check";
-    b.textContent = "✓";
-    b.title = "Coché en vert sur la photo";
-    badges.appendChild(b);
-  }
-  if (markOf(item) === "tilde") {
-    const b = document.createElement("span");
-    b.className = "badge badge-tilde";
-    b.textContent = "~";
-    b.title = "Vague jaune sur la photo";
-    badges.appendChild(b);
-  }
-  if (!item.color && (item.photoMark === "pink" || item.photoMark === "pink-check")) {
-    const b = document.createElement("span");
-    b.className = "badge badge-pink";
-    b.textContent = "rose";
-    b.title = "Surligné en rose sur la photo";
-    badges.appendChild(b);
-  }
   const key = mergeKeyOf(item);
   const shared = state.recipes.some(r => !r.excluded && r.items.some(i => i.id !== item.id && mergeKeyOf(i) === key));
   if (shared) {
@@ -831,7 +795,7 @@ function buildRecipeCard(recipe) {
   header.append(left, right);
   card.appendChild(header);
 
-  if (recipe.excludable || recipe.isPhotoRecipe) {
+  if (recipe.excludable) {
     const bar = document.createElement("div");
     bar.className = "card-special-bar";
     const grp = document.createElement("div");
@@ -849,32 +813,12 @@ function buildRecipeCard(recipe) {
       grp.appendChild(exBtn);
     }
 
-    if (recipe.isPhotoRecipe) {
-      const photoItems = recipe.items.filter(isPhotoCheckItem);
-      const allPhotoChecked = photoItems.length > 0 && photoItems.every(i => i.checked);
-      const pBtn = document.createElement("button");
-      pBtn.type = "button";
-      pBtn.className = "photo-check-btn";
-      pBtn.textContent = allPhotoChecked ? `Décocher les ${photoItems.length} ✓ de la photo` : `Cocher les ${photoItems.length} items ✓ de la photo`;
-      pBtn.addEventListener("click", () => {
-        const targetVal = !allPhotoChecked;
-        doOp("checkItems", { ids: photoItems.map(i => i.id), checked: targetVal, label: `${photoItems.length} items ✓ de la photo (${recipe.title})` });
-      });
-      grp.appendChild(pBtn);
-    }
     bar.appendChild(grp);
     card.appendChild(bar);
   }
 
   const body = document.createElement("div");
   body.className = "card-body";
-
-  if (recipe.isPhotoRecipe) {
-    const legend = document.createElement("div");
-    legend.className = "photo-legend";
-    legend.textContent = "Repères de la photo : ✓ vert (coché), ~ jaune (à vérifier/acheter), surligné rose — les ingrédients sont actifs par défaut pour ne rien oublier.";
-    body.appendChild(legend);
-  }
 
   const q = ui.search;
   const visibleItems = recipe.items.filter(it => matchesSearch(it, recipe, q) && matchesFilter(it.checked));
@@ -1814,7 +1758,6 @@ function bindEvents() {
       note: $("itemNote").value.trim(),
       mergeKey: resolveMergeKey(name),
       color: $("itemColor").value,
-      photoMark: $("itemMark").value || null,
       recipeId: $("itemRecipe").value
     };
     if (editId) {
